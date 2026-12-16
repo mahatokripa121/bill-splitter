@@ -1,0 +1,795 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SplitMate - Bill Splitter</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+    background: #f2f5f3;
+    color: #26352e;
+    padding: 25px 15px;
+}
+
+.container {
+    max-width: 750px;
+    margin: auto;
+}
+
+header {
+    background: #173d32;
+    color: white;
+    padding: 30px;
+    border-radius: 18px;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+header h1 {
+    font-size: 32px;
+    margin-bottom: 8px;
+}
+
+header p {
+    color: #c8e3d5;
+}
+
+.card {
+    background: white;
+    padding: 22px;
+    border-radius: 15px;
+    margin-bottom: 18px;
+    box-shadow: 0 4px 15px #0000000a;
+}
+
+h2 {
+    font-size: 19px;
+    margin-bottom: 15px;
+    color: #173d32;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d7dfd9;
+    border-radius: 8px;
+    margin: 7px 0 12px;
+    font-size: 15px;
+    background: white;
+}
+
+button {
+    background: #287a56;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 17px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #19583c;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.remove {
+    background: #d9534f;
+    padding: 6px 10px;
+}
+
+.people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-bottom: 12px;
+}
+
+.person {
+    background: #e1f2e7;
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-size: 14px;
+}
+
+.person button {
+    padding: 2px 6px;
+    margin-left: 5px;
+}
+
+.item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.item-info {
+    flex: 1;
+}
+
+.item-info small {
+    display: block;
+    color: #777;
+    margin-top: 4px;
+}
+
+.checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.checkbox-row input {
+    width: auto;
+    margin: 0;
+}
+
+.summary {
+    background: #edf7ef;
+    padding: 15px;
+    border-radius: 10px;
+    line-height: 2;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+}
+
+.receipt {
+    background: #fffaf0;
+    color: #333;
+    max-width: 400px;
+    margin: 15px auto;
+    padding: 25px 20px;
+    font-family: monospace;
+    border: 1px dashed #b7aa93;
+    box-shadow: 0 3px 12px #00000012;
+}
+
+.receipt h2, .receipt h3 {
+    text-align: center;
+    color: #333;
+}
+
+.receipt h2 {
+    font-family: monospace;
+}
+
+.receipt hr {
+    border: none;
+    border-top: 1px dashed #777;
+    margin: 12px 0;
+}
+
+.receipt-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 8px 0;
+    font-size: 14px;
+}
+
+.receipt small {
+    color: #777;
+}
+
+.receipt-footer {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 12px;
+}
+
+.full {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.hidden {
+    display: none;
+}
+
+footer {
+    text-align: center;
+    color: #888;
+    font-size: 13px;
+    padding: 20px;
+}
+
+@media(max-width: 480px) {
+    body {
+        padding: 15px 10px;
+    }
+
+    header h1 {
+        font-size: 26px;
+    }
+
+    .card {
+        padding: 16px;
+    }
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+
+    #receipt, #receipt * {
+        visibility: visible;
+    }
+
+    #receipt {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        max-width: 400px;
+        box-shadow: none;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <h1>🍕 SplitMate</h1>
+    <p>Good Food. Fair Splits.</p>
+    <p>Split your canteen bills effortlessly!</p>
+</header>
+
+<!-- FRIENDS -->
+<div class="card">
+    <h2>👥 Add Friends</h2>
+
+    <div class="people" id="peopleList"></div>
+
+    <input type="text" id="friendName"
+           placeholder="Enter friend's name">
+
+    <button onclick="addFriend()">+ Add Friend</button>
+</div>
+
+<!-- FOOD -->
+<div class="card">
+    <h2>🍔 Add Food Items</h2>
+
+    <input type="text" id="foodName"
+           placeholder="Food item name">
+
+    <input type="number" id="foodPrice"
+           placeholder="Price (₹)" min="0.01" step="0.01">
+
+    <label>Who had this item?</label>
+    <select id="personSelect"></select>
+
+    <div class="checkbox-row">
+        <input type="checkbox" id="shared">
+        <label for="shared">Share equally among all friends</label>
+    </div>
+
+    <button onclick="addItem()">+ Add Item</button>
+
+    <div id="itemsList"></div>
+</div>
+
+<!-- TAX -->
+<div class="card">
+    <h2>🧾 Tax & Extra Charges</h2>
+
+    <label>Tax / GST (₹)</label>
+    <input type="number" id="tax" value="0" min="0" step="0.01"
+           oninput="updateBill()">
+
+    <label>Extra Charges (₹)</label>
+    <input type="number" id="extra" value="0" min="0" step="0.01"
+           oninput="updateBill()">
+</div>
+
+<!-- BILL -->
+<div class="card">
+    <h2>💰 Bill Summary</h2>
+    <div class="summary" id="billSummary">
+        Add items to calculate your bill.
+    </div>
+</div>
+
+<!-- RECEIPT -->
+<div class="card">
+    <h2>🖨️ Final Receipt</h2>
+
+    <div class="receipt" id="receipt">
+        <h2>SPLITMATE</h2>
+        <h3>CANTEEN BILL</h3>
+        <hr>
+        <div id="receiptItems"></div>
+        <hr>
+        <div id="receiptTotal"></div>
+        <hr>
+        <h3>PAYMENT DETAILS</h3>
+        <div id="receiptPeople"></div>
+
+        <div class="receipt-footer">
+            --------------------------------
+            <p>THANK YOU! VISIT AGAIN ❤️</p>
+            <p>Made with SplitMate</p>
+        </div>
+    </div>
+
+    <button class="full" onclick="copyReceipt()">
+        📋 Copy Receipt
+    </button>
+
+    <button class="full" onclick="window.print()">
+        🖨️ Print Receipt
+    </button>
+
+    <button class="full" onclick="resetBill()"
+            style="background:#d9534f">
+        🔄 New Bill
+    </button>
+</div>
+
+<footer>
+    © 2026 SplitMate | Made for Friends ❤️
+</footer>
+
+</div>
+
+<script>
+
+let friends = ["You"];
+let items = [];
+
+// Format money safely to two decimal places
+function money(amount) {
+    return "₹" + amount.toFixed(2);
+}
+
+function validAmount(value) {
+    const n = Number(value);
+    return Number.isFinite(n) && n >= 0;
+}
+
+// ADD FRIEND
+function addFriend() {
+
+    const input = document.getElementById("friendName");
+    const name = input.value.trim();
+
+    if (!name) {
+        alert("Please enter a friend's name!");
+        return;
+    }
+
+    if (friends.some(f => f.toLowerCase() === name.toLowerCase())) {
+        alert("This friend already exists!");
+        return;
+    }
+
+    friends.push(name);
+    input.value = "";
+
+    renderFriends();
+    renderSelect();
+    updateBill();
+}
+
+// REMOVE FRIEND
+function removeFriend(name) {
+
+    if (friends.length === 1) {
+        alert("At least one participant is required.");
+        return;
+    }
+
+    friends = friends.filter(f => f !== name);
+
+    // Remove the friend from existing item assignments.
+    // Items with no remaining assigned participants are removed.
+    items = items.map(item => ({
+        ...item,
+        people: item.people.filter(p => p !== name)
+    })).filter(item => item.people.length > 0);
+
+    renderFriends();
+    renderSelect();
+    renderItems();
+    updateBill();
+}
+
+// DISPLAY FRIENDS
+function renderFriends() {
+
+    const list = document.getElementById("peopleList");
+    list.innerHTML = "";
+
+    friends.forEach(friend => {
+
+        const div = document.createElement("div");
+        div.className = "person";
+
+        const label = document.createElement("span");
+        label.textContent = friend;
+
+        const remove = document.createElement("button");
+        remove.className = "remove";
+        remove.textContent = "×";
+        remove.onclick = () => removeFriend(friend);
+
+        div.append(label, remove);
+        list.appendChild(div);
+    });
+}
+
+// DROPDOWN
+function renderSelect() {
+
+    const select = document.getElementById("personSelect");
+    select.innerHTML = "";
+
+    friends.forEach(friend => {
+
+        const option = document.createElement("option");
+        option.value = friend;
+        option.textContent = friend;
+
+        select.appendChild(option);
+    });
+}
+
+// ADD FOOD ITEM
+function addItem() {
+
+    const name = document.getElementById("foodName").value.trim();
+    const priceInput = document.getElementById("foodPrice").value;
+    const price = Number(priceInput);
+
+    const shared = document.getElementById("shared").checked;
+    const person = document.getElementById("personSelect").value;
+
+    if (!name || priceInput.trim() === "" ||
+        !Number.isFinite(price) || price <= 0) {
+        alert("Enter a valid food name and price!");
+        return;
+    }
+
+    const people = shared ? [...friends] : [person];
+
+    items.push({
+        name,
+        price,
+        people
+    });
+
+    document.getElementById("foodName").value = "";
+    document.getElementById("foodPrice").value = "";
+    document.getElementById("shared").checked = false;
+
+    renderItems();
+    updateBill();
+}
+
+// REMOVE FOOD ITEM
+function removeItem(index) {
+
+    items.splice(index, 1);
+
+    renderItems();
+    updateBill();
+}
+
+// DISPLAY ITEMS
+function renderItems() {
+
+    const list = document.getElementById("itemsList");
+    list.innerHTML = "";
+
+    items.forEach((item, index) => {
+
+        const div = document.createElement("div");
+        div.className = "item";
+
+        const info = document.createElement("div");
+        info.className = "item-info";
+
+        const title = document.createElement("strong");
+        title.textContent = item.name;
+
+        const details = document.createElement("small");
+        details.textContent = "For: " + item.people.join(", ");
+
+        info.append(title, details);
+
+        const price = document.createElement("strong");
+        price.textContent = money(item.price);
+
+        const remove = document.createElement("button");
+        remove.className = "remove";
+        remove.textContent = "Delete";
+        remove.onclick = () => removeItem(index);
+
+        div.append(info, price, remove);
+        list.appendChild(div);
+    });
+}
+
+// CALCULATE BILL
+function updateBill() {
+
+    const taxInput = document.getElementById("tax").value;
+    const extraInput = document.getElementById("extra").value;
+
+    const tax = taxInput === "" ? 0 : Number(taxInput);
+    const extra = extraInput === "" ? 0 : Number(extraInput);
+
+    if (!validAmount(tax) || !validAmount(extra)) {
+        document.getElementById("billSummary").textContent =
+            "Please enter valid non-negative tax and extra charges.";
+        return;
+    }
+
+    const subtotal = items.reduce(
+        (sum, item) => sum + item.price, 0
+    );
+
+    const total = subtotal + tax + extra;
+
+    const shares = {};
+
+    friends.forEach(friend => {
+        shares[friend] = 0;
+    });
+
+    // Divide each food item among its assigned people
+    items.forEach(item => {
+
+        const share = item.price / item.people.length;
+
+        item.people.forEach(person => {
+            if (shares[person] !== undefined) {
+                shares[person] += share;
+            }
+        });
+    });
+
+    // Divide tax and extra charges equally
+    const extraPerPerson = (tax + extra) / friends.length;
+
+    friends.forEach(friend => {
+        shares[friend] += extraPerPerson;
+    });
+
+    // Display summary
+    let html = `
+        <div class="summary-row">
+            <span>Food Subtotal</span>
+            <strong>${money(subtotal)}</strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Tax</span>
+            <strong>${money(tax)}</strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Extra Charges</span>
+            <strong>${money(extra)}</strong>
+        </div>
+
+        <hr>
+
+        <div class="summary-row">
+            <strong>Grand Total</strong>
+            <strong>${money(total)}</strong>
+        </div>
+
+        <br>
+        <strong>Individual Payments:</strong>
+    `;
+
+    friends.forEach(friend => {
+
+        html += `
+            <div class="summary-row">
+                <span>${escapeHTML(friend)}</span>
+                <strong>${money(shares[friend])}</strong>
+            </div>
+        `;
+    });
+
+    document.getElementById("billSummary").innerHTML = html;
+
+    // Update receipt
+    updateReceipt(subtotal, tax, extra, total, shares);
+}
+
+// ESCAPE USER TEXT
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+// RECEIPT
+function updateReceipt(subtotal, tax, extra, total, shares) {
+
+    let itemHTML = "";
+
+    items.forEach(item => {
+
+        itemHTML += `
+            <div class="receipt-line">
+                <span>${escapeHTML(item.name)}</span>
+                <strong>${money(item.price)}</strong>
+            </div>
+            <small>For: ${item.people.map(escapeHTML).join(", ")}</small>
+        `;
+    });
+
+    document.getElementById("receiptItems").innerHTML =
+        itemHTML || "<p>No items added.</p>";
+
+    document.getElementById("receiptTotal").innerHTML = `
+        <div class="receipt-line">
+            <span>Food Total</span>
+            <strong>${money(subtotal)}</strong>
+        </div>
+
+        <div class="receipt-line">
+            <span>Tax</span>
+            <strong>${money(tax)}</strong>
+        </div>
+
+        <div class="receipt-line">
+            <span>Extra</span>
+            <strong>${money(extra)}</strong>
+        </div>
+
+        <hr>
+
+        <div class="receipt-line">
+            <strong>GRAND TOTAL</strong>
+            <strong>${money(total)}</strong>
+        </div>
+    `;
+
+    let peopleHTML = "";
+
+    friends.forEach(friend => {
+
+        peopleHTML += `
+            <div class="receipt-line">
+                <span>${escapeHTML(friend)}</span>
+                <strong>${money(shares[friend])}</strong>
+            </div>
+        `;
+    });
+
+    document.getElementById("receiptPeople").innerHTML =
+        peopleHTML;
+}
+
+// COPY RECEIPT
+async function copyReceipt() {
+
+    if (items.length === 0) {
+        alert("Add at least one food item first!");
+        return;
+    }
+
+    const tax = Number(document.getElementById("tax").value || 0);
+    const extra = Number(document.getElementById("extra").value || 0);
+
+    if (!validAmount(tax) || !validAmount(extra)) {
+        alert("Please enter valid charges first!");
+        return;
+    }
+
+    const subtotal = items.reduce((sum, item) => sum + item.price, 0);
+    const total = subtotal + tax + extra;
+
+    const shares = {};
+    friends.forEach(f => shares[f] = 0);
+
+    items.forEach(item => {
+        item.people.forEach(person => {
+            shares[person] += item.price / item.people.length;
+        });
+    });
+
+    friends.forEach(f => {
+        shares[f] += (tax + extra) / friends.length;
+    });
+
+    let text = "       SPLITMATE\n";
+    text += "      CANTEEN BILL\n";
+    text += "--------------------------\n";
+
+    items.forEach(item => {
+        text += `${item.name} - ${money(item.price)}\n`;
+        text += `For: ${item.people.join(", ")}\n`;
+    });
+
+    text += "--------------------------\n";
+    text += `Subtotal: ${money(subtotal)}\n`;
+    text += `Tax: ${money(tax)}\n`;
+    text += `Extra: ${money(extra)}\n`;
+    text += `TOTAL: ${money(total)}\n`;
+    text += "--------------------------\n";
+    text += "PAYMENT DETAILS\n";
+
+    friends.forEach(f => {
+        text += `${f}: ${money(shares[f])}\n`;
+    });
+
+    text += "--------------------------\n";
+    text += "THANK YOU! VISIT AGAIN ❤️";
+
+    try {
+        await navigator.clipboard.writeText(text);
+        alert("Receipt copied successfully!");
+    } catch (error) {
+        alert("Clipboard access failed. Please use the Print Receipt option.");
+    }
+}
+
+// RESET
+function resetBill() {
+
+    if (!confirm("Are you sure you want to start a new bill?")) {
+        return;
+    }
+
+    friends = ["You"];
+    items = [];
+
+    document.getElementById("tax").value = 0;
+    document.getElementById("extra").value = 0;
+
+    renderFriends();
+    renderSelect();
+    renderItems();
+    updateBill();
+}
+
+// INITIALIZE
+renderFriends();
+renderSelect();
+renderItems();
+updateBill();
+
+</script>
+
+</body>
+</html>
+
